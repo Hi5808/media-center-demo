@@ -1,25 +1,21 @@
 # Media center demo
 
-A runnable copy of the [media-center-guide](https://github.com/Hi5808/media-center-guide) stack, plus the stream bridge, a GStreamer TorrServer, and the browser player fallback.
-
-It runs on a normal Linux machine with Docker. Published ports bind to `BIND_IP` from `.env`, so the same files work on localhost or on a Tailscale address.
+A self-contained media center. One repository, one compose file, Docker. Published ports bind to `BIND_IP` from `.env`, so the same files work on localhost or on a Tailscale address.
 
 ## Requirements
 
 - Docker Engine with the Compose plugin
-- A clone of media-center-guide
 - amd64 or arm64
 
 ## Start
 
 ```bash
-git clone https://github.com/Hi5808/media-center-guide.git
 git clone https://github.com/Hi5808/media-center-demo.git
 cd media-center-demo
 cp .env.example .env
 ```
 
-Set `BIND_IP` to the address browsers will use. Add that host to `HOMEPAGE_ALLOWED_HOSTS`, for example `192.168.1.20:7575`. Set `GUIDE_DIR` if the guide checkout is not `../media-center-guide`.
+Set `BIND_IP` to the address browsers will use. Add that host to `HOMEPAGE_ALLOWED_HOSTS`, for example `192.168.1.20:7575`.
 
 ```bash
 ./up.sh
@@ -33,11 +29,15 @@ Each *arr app, Seerr, and Jellyfin makes an API key on first start. Put those ke
 
 Jellyfin and Seerr can use the user `Demo` with an empty password. The *arr apps and Homepage have no login. Transmission uses the username `Demo` with authentication off when `DL_PASS` is empty.
 
-## What is extra vs the guide
+## Pieces
 
 | Piece | Role |
 |---|---|
-| `torrserver/` | TorrServer MatriX.152 gst build, with GStreamer and ffmpeg, for the machine's architecture |
+| Transmission, Sonarr, Radarr, Prowlarr | Download library |
+| Jellyfin | Playback of the kept library |
+| Seerr | Search and request |
+| FlareSolverr | Cloudflare-protected indexers |
+| `torrserver/` | TorrServer MatriX.152 with GStreamer and ffmpeg, built for this machine |
 | `player-proxy/` | Publishes port 8090. Apple's video engine plays the original HEVC stream. Other browsers get H.264 Baseline and AAC |
 | `bridge/` | Seerr approval to Prowlarr to TorrServer. TorrServer search uses every enabled Prowlarr torrent indexer |
 | `homepage/` | Watch, Stream, and Library, plus the system stats and centered clock |

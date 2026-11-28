@@ -1,5 +1,5 @@
 #!/bin/bash
-# Bring up the media center demo. Requires Docker Compose and a clone of media-center-guide.
+# Bring up the media center demo. Requires Docker Compose. Nothing else is cloned.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -17,13 +17,6 @@ set +a
 : "${BIND_IP:?Set BIND_IP in .env}"
 : "${CONFIG_ROOT:?Set CONFIG_ROOT in .env}"
 : "${DATA_ROOT:?Set DATA_ROOT in .env}"
-GUIDE_DIR="${GUIDE_DIR:-../media-center-guide}"
-
-if [[ ! -f "$GUIDE_DIR/docker-compose/compose.yaml" ]]; then
-  echo "media-center-guide compose file not found at $GUIDE_DIR" >&2
-  echo "Clone https://github.com/Hi5808/media-center-guide and set GUIDE_DIR." >&2
-  exit 1
-fi
 
 mkdir -p "$CONFIG_ROOT/homepage" "$DATA_ROOT" state
 if [[ ! -f "$CONFIG_ROOT/homepage/settings.yaml" ]]; then
@@ -32,9 +25,6 @@ if [[ ! -f "$CONFIG_ROOT/homepage/settings.yaml" ]]; then
 fi
 
 docker compose \
-  -p media-center-demo \
-  -f "$GUIDE_DIR/docker-compose/compose.yaml" \
-  -f compose.demo.yaml \
+  -f compose.yaml \
   --env-file .env \
-  --profile extras \
   up -d --build "$@"

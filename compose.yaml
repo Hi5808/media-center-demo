@@ -1,0 +1,168 @@
+# Media center demo. One compose file. No other repository is required.
+# ./up.sh builds it and binds every published port to BIND_IP from .env.
+
+name: media-center-demo
+
+x-common: &common
+  restart: unless-stopped
+  environment:
+    PUID: ${PUID}
+    PGID: ${PGID}
+    TZ: ${TZ}
+
+services:
+  transmission:
+    <<: *common
+    image: lscr.io/linuxserver/transmission:4.0.6
+    container_name: transmission
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+      USER: ${DL_USER}
+      PASS: ${DL_PASS}
+    volumes:
+      - ${CONFIG_ROOT}/transmission:/config
+      - ${DATA_ROOT}/torrents:/data/torrents
+    ports:
+      - "${BIND_IP}:9091:9091"
+      - "${BIND_IP}:51413:51413"
+      - "${BIND_IP}:51413:51413/udp"
+
+  jellyfin:
+    <<: *common
+    image: lscr.io/linuxserver/jellyfin:10.9.11
+    container_name: jellyfin
+    volumes:
+      - ${CONFIG_ROOT}/jellyfin:/config
+      - ${DATA_ROOT}/media:/data/media
+    ports:
+      - "${BIND_IP}:8096:8096"
+
+  sonarr:
+    <<: *common
+    image: lscr.io/linuxserver/sonarr:4.0.9
+    container_name: sonarr
+    volumes:
+      - ${CONFIG_ROOT}/sonarr:/config
+      - ${DATA_ROOT}:/data
+    ports:
+      - "${BIND_IP}:8989:8989"
+    depends_on:
+      - transmission
+
+  radarr:
+    <<: *common
+    image: lscr.io/linuxserver/radarr:5.9.1
+    container_name: radarr
+    volumes:
+      - ${CONFIG_ROOT}/radarr:/config
+      - ${DATA_ROOT}:/data
+    ports:
+      - "${BIND_IP}:7878:7878"
+    depends_on:
+      - transmission
+
+  prowlarr:
+    <<: *common
+    image: lscr.io/linuxserver/prowlarr:1.21.2
+    container_name: prowlarr
+    volumes:
+      - ${CONFIG_ROOT}/prowlarr:/config
+    ports:
+      - "${BIND_IP}:9696:9696"
+
+  flaresolverr:
+    <<: *common
+    image: ghcr.io/flaresolverr/flaresolverr:v3.3.21
+    container_name: flaresolverr
+    environment:
+      LOG_LEVEL: info
+      TZ: ${TZ}
+    ports:
+      - "${BIND_IP}:8191:8191"
+
+  seerr:
+    <<: *common
+    image: ghcr.io/seerr-team/seerr:v3.5.2
+    container_name: seerr
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+      LOG_LEVEL: info
+    volumes:
+      - ${CONFIG_ROOT}/seerr:/app/config
+    ports:
+      - "${BIND_IP}:5055:5055"
+
+  homepage:
+    <<: *common
+    image: ghcr.io/gethomepage/homepage:v2.8.0
+    container_name: homepage
+    environment:
+      PUID: ${PUID}
+      PGID: ${PGID}
+      TZ: ${TZ}
+      HOMEPAGE_ALLOWED_HOSTS: ${HOMEPAGE_ALLOWED_HOSTS}
+      HOMEPAGE_VAR_HOST: ${BIND_IP}
+      HOMEPAGE_VAR_SEERR_KEY: ${SEERR_API_KEY:-}
+      HOMEPAGE_VAR_JELLYFIN_KEY: ${JELLYFIN_API_KEY:-}
+      HOMEPAGE_VAR_SONARR_KEY: ${SONARR_API_KEY:-}
+      HOMEPAGE_VAR_RADARR_KEY: ${RADARR_API_KEY:-}
+      HOMEPAGE_VAR_PROWLARR_KEY: ${PROWLARR_API_KEY:-}
+    volumes:
+      - ${CONFIG_ROOT}/homepage:/app/config
+      - ${DATA_ROOT}:/data:ro
+    ports:
+      - "${BIND_IP}:7575:3000"
+
+  torrserver:
+    build:
+      context: ./torrserver
+    image: media-center-demo-torrserver:gst
+    container_name: torrserver
+    restart: unless-stopped
+    environment:
+      TS_PORT: "8090"
+      TS_DONTKILL: "1"
+      TS_HTTPAUTH: "0"
+      TS_CONF_PATH: /opt/ts/config
+      TS_TORR_DIR: /opt/ts/torrents
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${DATA_ROOT}/torrserver:/opt/ts
+
+  player-proxy:
+    build:
+      context: ./player-proxy
+    image: media-center-demo-player-proxy
+    container_name: player-proxy
+    restart: unless-stopped
+    environment:
+      UPSTREAM: http://torrserver:8090
+    ports:
+      - "${BIND_IP}:8090:8090"
+    depends_on:
+      - torrserver
+
+  stream-bridge:
+    build:
+      context: ./bridge
+    container_name: stream-bridge
+    restart: unless-stopped
+    environment:
+      PROWLARR_URL: http://prowlarr:9696
+      PROWLARR_API_KEY: ${PROWLARR_API_KEY:-}
+      TORRSERVER_URL: http://torrserver:8090
+      BRIDGE_BIND: 0.0.0.0
+      BRIDGE_PORT: "8765"
+      STATE_PATH: /state/state.json
+      TZ: ${TZ}
+    volumes:
+      - ./state:/state
+    ports:
+      - "${BIND_IP}:8765:8765"
+    depends_on:
+      - prowlarr
+      - torrserver
