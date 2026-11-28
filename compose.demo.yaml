@@ -1,0 +1,71 @@
+# Demo overlay for media-center-guide/docker-compose/compose.yaml.
+# Bring it up with ./up.sh. Paths below are relative to this directory.
+services:
+  # Parent compose publishes 51413 on every interface. Replace that with the Tailscale address.
+  transmission:
+    ports: !override
+      - "${BIND_IP}:9091:9091"
+      - "${BIND_IP}:51413:51413"
+      - "${BIND_IP}:51413:51413/udp"
+
+  torrserver:
+    build:
+      context: ./torrserver
+    image: media-center-demo-torrserver:gst
+    container_name: torrserver
+    restart: unless-stopped
+    environment:
+      TS_PORT: "8090"
+      TS_DONTKILL: "1"
+      TS_HTTPAUTH: "0"
+      TS_CONF_PATH: /opt/ts/config
+      TS_TORR_DIR: /opt/ts/torrents
+      TZ: ${TZ:-UTC}
+    volumes:
+      - ${DATA_ROOT}/torrserver:/opt/ts
+    profiles: ["extras"]
+
+  player-proxy:
+    build:
+      context: ./player-proxy
+    image: media-center-demo-player-proxy
+    container_name: player-proxy
+    restart: unless-stopped
+    environment:
+      UPSTREAM: http://torrserver:8090
+    ports:
+      - "${BIND_IP}:8090:8090"
+    profiles: ["extras"]
+    depends_on:
+      - torrserver
+
+  stream-bridge:
+    build:
+      context: ./bridge
+    container_name: stream-bridge
+    restart: unless-stopped
+    environment:
+      PROWLARR_URL: http://prowlarr:9696
+      PROWLARR_API_KEY: ${PROWLARR_API_KEY:-}
+      TORRSERVER_URL: http://torrserver:8090
+      BRIDGE_BIND: 0.0.0.0
+      BRIDGE_PORT: "8765"
+      STATE_PATH: /state/state.json
+      TZ: ${TZ}
+    volumes:
+      - ./state:/state
+    ports:
+      - "${BIND_IP}:8765:8765"
+    profiles: ["extras"]
+    depends_on:
+      - prowlarr
+      - torrserver
+
+  homepage:
+    environment:
+      HOMEPAGE_VAR_HOST: ${BIND_IP}
+      HOMEPAGE_VAR_SEERR_KEY: ${SEERR_API_KEY:-}
+      HOMEPAGE_VAR_JELLYFIN_KEY: ${JELLYFIN_API_KEY:-}
+      HOMEPAGE_VAR_SONARR_KEY: ${SONARR_API_KEY:-}
+      HOMEPAGE_VAR_RADARR_KEY: ${RADARR_API_KEY:-}
+      HOMEPAGE_VAR_PROWLARR_KEY: ${PROWLARR_API_KEY:-}

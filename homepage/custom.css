@@ -1,0 +1,89 @@
+/* Homepage v2.8 ships the class max-w:full, which is not valid CSS. */
+#information-widgets .widget-container {
+  max-width: 100%;
+}
+
+/* Stats on the first row. Clock and date centered on the next, portrait and landscape. */
+#information-widgets {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+}
+
+#information-widgets #widgets-wrap {
+  width: 100%;
+  justify-content: flex-start !important;
+}
+
+#widgets-wrap > .widget-container > .flex-row {
+  padding-left: 1.75rem;
+  padding-right: 1.75rem;
+  box-sizing: border-box;
+}
+
+/* Wide screens put all four stats on one line. Two compact columns, space only between them. */
+@media (min-width: 700px) {
+  #widgets-wrap > .widget-container,
+  #widgets-wrap > .widget-container > .flex-row {
+    width: 100% !important;
+    align-self: stretch !important;
+  }
+
+  #widgets-wrap > .widget-container > .flex-row {
+    display: grid !important;
+    grid-template-columns: max-content max-content;
+    justify-content: space-between;
+    align-items: center;
+    row-gap: 0.75rem;
+    padding-left: 1.75rem;
+    padding-right: 1.75rem;
+    box-sizing: border-box;
+  }
+
+  #information-widgets .information-widget-resource {
+    width: max-content !important;
+    max-width: none !important;
+    margin-right: 0 !important;
+    justify-self: start;
+  }
+
+  #information-widgets .information-widget-resource:nth-child(2n) {
+    justify-self: end;
+  }
+
+  #information-widgets .information-widget-resource .justify-between {
+    justify-content: flex-start !important;
+    gap: 0.65rem;
+  }
+
+  #information-widgets .resource-usage {
+    width: 7.5rem !important;
+  }
+
+  #information-widgets {
+    position: relative;
+  }
+
+  #information-widgets-right {
+    position: absolute !important;
+    left: 50%;
+    top: 46%;
+    transform: translate(-50%, -50%);
+    width: max-content !important;
+    margin: 0 !important;
+  }
+}
+
+#information-widgets-right {
+  display: flex !important;
+  width: 100% !important;
+  justify-content: center !important;
+  margin: 0.25rem 0 0 !important;
+}
+
+#information-widgets .information-widget-datetime,
+#information-widgets .information-widget-datetime .justify-end {
+  width: 100%;
+  justify-content: center !important;
+  text-align: center;
+}
