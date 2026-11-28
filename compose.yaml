@@ -166,3 +166,16 @@ services:
     depends_on:
       - prowlarr
       - torrserver
+
+  indexer-seed:
+    build:
+      context: ./seed
+    image: media-center-demo-indexer-seed
+    container_name: indexer-seed
+    restart: "no"
+    depends_on:
+      - prowlarr
+      - flaresolverr
+      - torrserver
+    volumes:
+      - ${CONFIG_ROOT}/prowlarr:/prowlarr:ro

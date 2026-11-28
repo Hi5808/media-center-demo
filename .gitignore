@@ -2,3 +2,5 @@
 state/
 *.log
 LOG.md
+
+__pycache__/
