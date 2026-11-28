@@ -46,6 +46,9 @@ services:
     volumes:
       - ${CONFIG_ROOT}/sonarr:/config
       - ${DATA_ROOT}:/data
+      - ./ui/sonarr/index.html:/app/sonarr/bin/UI/index.html:ro
+      - ./ui/sonarr/index-demo-noauth.js:/app/sonarr/bin/UI/index-demo-noauth.js:ro
+      - ./ui/sonarr/511-demo-noauth.js:/app/sonarr/bin/UI/511-demo-noauth.js:ro
     ports:
       - "${BIND_IP}:8989:8989"
     depends_on:
@@ -58,6 +61,9 @@ services:
     volumes:
       - ${CONFIG_ROOT}/radarr:/config
       - ${DATA_ROOT}:/data
+      - ./ui/radarr/index.html:/app/radarr/bin/UI/index.html:ro
+      - ./ui/radarr/index-demo-noauth.js:/app/radarr/bin/UI/index-demo-noauth.js:ro
+      - ./ui/radarr/726-demo-noauth.js:/app/radarr/bin/UI/726-demo-noauth.js:ro
     ports:
       - "${BIND_IP}:7878:7878"
     depends_on:
@@ -69,6 +75,9 @@ services:
     container_name: prowlarr
     volumes:
       - ${CONFIG_ROOT}/prowlarr:/config
+      - ./ui/prowlarr/index.html:/app/prowlarr/bin/UI/index.html:ro
+      - ./ui/prowlarr/index-demo-noauth.js:/app/prowlarr/bin/UI/index-demo-noauth.js:ro
+      - ./ui/prowlarr/123-demo-noauth.js:/app/prowlarr/bin/UI/123-demo-noauth.js:ro
     ports:
       - "${BIND_IP}:9696:9696"
 
